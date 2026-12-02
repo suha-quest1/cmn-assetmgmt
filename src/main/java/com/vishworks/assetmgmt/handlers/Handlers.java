@@ -324,7 +324,11 @@ public class Handlers {
         "subject", sprintf("Capital Call %s — Follow-up %d: %s", in.callId, stage, name),
         "body", sprintf("LP %s has not confirmed its $%.2f draw. Escalation stage %d (%s).", in.lp.lpId, in.lp.drawAmountUSD, stage, name),
         "callId", in.callId, "lpId", in.lp.lpId, "stage", stage, "type", "followup"));
-    db.exec("UPDATE capital_call_lps SET status='overdue', followup_stage=$3, updated_at=NOW() WHERE call_id=$1 AND lp_id=$2",
+    // Guarded: a reminder already in flight when the call is force-settled or cancelled must not
+    // move a row out of a terminal state. Cancelling the process does not cancel this job.
+    db.exec("UPDATE capital_call_lps SET status='overdue', followup_stage=$3, updated_at=NOW() "
+        + "WHERE call_id=$1 AND lp_id=$2 "
+        + "AND status NOT IN ('committed','deferred','defaulted','cancelled')",
         in.callId, in.lp.lpId, stage);
     event(in.callId, in.lp.lpId, "autoFollowUp", "Sent " + name);
     return m("followUps", stage);
