@@ -24,7 +24,8 @@ def _synthetic_score(lp_id: str, status: str, amount: float) -> float:
         return 0.82
 
     if status == "defaulted":
-        return 0.75 + (hash(lp_id) % 20) / 100  # 0.75 – 0.94
+        seed = int(hashlib.sha256(lp_id.encode()).hexdigest()[8:16], 16)
+        return round(0.75 + (seed % 20) / 100, 4)  # 0.75 – 0.94
 
     # Deterministic but varied score for normal LPs
     digest = hashlib.sha256(lp_id.encode()).hexdigest()
